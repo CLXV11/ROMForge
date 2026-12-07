@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.iso
+*.bin
+*.rom
+*.dat
+translations.json
+scan-report.json
+*_patched_*
