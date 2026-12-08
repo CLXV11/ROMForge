@@ -6,6 +6,8 @@ import sys
 from . import __version__
 from .codec import CharacterMap
 from .extractor import extract_file
+from .integrity import compare_files, file_integrity
+from .iso9660 import ISO9660Image
 from .repacker import repack_file
 from .scanner import scan_bytes
 from .utils import parse_int, read_binary, save_json
@@ -14,8 +16,8 @@ from .utils import parse_int, read_binary, save_json
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="romforge",
-        description="Binary game-text scanner, JSON extractor, and fixed-slot repacker.",
-        epilog="Safety: this tool patches only explicit fixed-size slots; it does not rebuild game containers or pointer tables.",
+        description="Game-image inspection, text extraction, translation, and safe binary patching.",
+        epilog="Safety: original images are never overwritten. ISO extraction is read-only; repacking only changes explicit fixed-size slots.",
     )
     parser.add_argument("--version", action="version", version=f"ROMForge {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -48,6 +50,22 @@ def build_parser() -> argparse.ArgumentParser:
     repack.add_argument("--allow-truncate", action="store_true",
                         help="Unsafe: truncate overflowing text to fit. Strict mode is the default.")
 
+    iso_list = sub.add_parser("iso-list", help="List files and directories in an ISO9660/Joliet image.")
+    iso_list.add_argument("image")
+    iso_list.add_argument("--files-only", action="store_true")
+
+    iso_extract = sub.add_parser("iso-extract", help="Extract one file from an ISO9660/Joliet image.")
+    iso_extract.add_argument("image")
+    iso_extract.add_argument("iso_path", help="Path inside the ISO, for example DATA/TEXT.BIN")
+    iso_extract.add_argument("-o", "--output", required=True)
+
+    hash_cmd = sub.add_parser("hash", help="Calculate streaming MD5, SHA-1, and SHA-256 checksums.")
+    hash_cmd.add_argument("input")
+
+    compare = sub.add_parser("compare", help="Compare two files and report the first differing byte.")
+    compare.add_argument("first")
+    compare.add_argument("second")
+
     return parser
 
 
@@ -59,6 +77,43 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "iso-list":
+            image = ISO9660Image(args.image)
+            print(f"Volume: {image.volume_id or '(unnamed)'}")
+            print(f"Format: {'Joliet' if image.joliet else 'ISO9660'}")
+            print(f"Image size: {image.image_size:,} bytes")
+            entries = image.list_entries(include_directories=not args.files_only)
+            for entry in entries:
+                kind = "DIR " if entry.is_directory else "FILE"
+                print(f"{kind}  {entry.size:>12,}  LBA {entry.extent_sector:>8}  {entry.path}")
+            print(f"\n{len(entries)} entr(y/ies)")
+            return 0
+
+        if args.command == "iso-extract":
+            image = ISO9660Image(args.image)
+            size = image.extract_file(args.iso_path, args.output)
+            print(f"Extracted {args.iso_path} ({size:,} bytes) -> {args.output}")
+            return 0
+
+        if args.command == "hash":
+            info = file_integrity(args.input)
+            print(f"File:   {info['path']}")
+            print(f"Size:   {info['size']:,} bytes")
+            print(f"MD5:    {info['md5']}")
+            print(f"SHA-1:  {info['sha1']}")
+            print(f"SHA256: {info['sha256']}")
+            return 0
+
+        if args.command == "compare":
+            result = compare_files(args.first, args.second)
+            if result["identical"]:
+                print("IDENTICAL: files match byte-for-byte.")
+                return 0
+            print("DIFFERENT: files do not match.")
+            print(f"First differing offset: 0x{result['first_difference']:X}")
+            print(f"Sizes: {result['size_a']:,} vs {result['size_b']:,} bytes")
+            return 1
+
         charmap = _load_charmap(getattr(args, "charmap", None))
 
         if args.command == "scan":

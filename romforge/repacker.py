@@ -68,7 +68,7 @@ def repack_file(
                 continue
             encoded = encoded[:payload_limit]
 
-        patch = encoded + bytes([padding_byte]) * (payload_limit - len(encoded)) + term_bytes
+        patch = encoded + term_bytes + bytes([padding_byte]) * (payload_limit - len(encoded))
         occupied.append((offset, offset + max_bytes, str(entry.get("id", index))))
         patches.append((offset, max_bytes, patch, str(entry.get("id", index))))
 
