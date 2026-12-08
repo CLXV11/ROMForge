@@ -112,14 +112,17 @@ class ISO9660Image:
         root_record = descriptor[156:190]
         if len(root_record) < 34 or root_record[0] < 34:
             raise ValueError("Invalid root directory record in volume descriptor.")
-        self.root_extent = _both_endian_u32(root_record, 2, "root extent")
+        self.root_extent = _both_endian_u32(root_record, 2, "root extent") + root_record[1]
         self.root_size = _both_endian_u32(root_record, 10, "root directory size")
-        if self.root_extent * SECTOR_SIZE + self.root_size > self.image_size:
-            raise ValueError("Root directory extends beyond the ISO image.")
+        volume_bytes = self.volume_space_size * SECTOR_SIZE
+        if self.root_extent * SECTOR_SIZE + self.root_size > volume_bytes:
+            raise ValueError("Root directory extends beyond the declared ISO volume.")
 
     def _directory_records(self, extent: int, size: int) -> Iterator[tuple[str, bool, int, int, int]]:
         if size > MAX_DIRECTORY_BYTES:
             raise ValueError("Directory exceeds the 64 MiB safety limit.")
+        if extent < 0 or extent * SECTOR_SIZE + size > self.volume_space_size * SECTOR_SIZE:
+            raise ValueError("Directory extent exceeds the declared ISO volume.")
         with self.image_path.open("rb") as handle:
             data = self._read_at(handle, extent * SECTOR_SIZE, size)
         cursor = 0
@@ -130,6 +133,8 @@ class ISO9660Image:
                 continue
             if record_length < 34 or cursor + record_length > len(data):
                 raise ValueError(f"Malformed directory record at byte {cursor}.")
+            if cursor // SECTOR_SIZE != (cursor + record_length - 1) // SECTOR_SIZE:
+                raise ValueError(f"Directory record crosses a logical sector at byte {cursor}.")
             record = data[cursor:cursor + record_length]
             name_length = record[32]
             name_end = 33 + name_length
@@ -138,10 +143,10 @@ class ISO9660Image:
             raw_name = record[33:name_end]
             name = _decode_identifier(raw_name, self.joliet)
             flags = record[25]
-            child_extent = _both_endian_u32(record, 2, "file extent")
+            child_extent = _both_endian_u32(record, 2, "file extent") + record[1]
             child_size = _both_endian_u32(record, 10, "file size")
-            if child_extent * SECTOR_SIZE + child_size > self.image_size:
-                raise ValueError(f"ISO entry {name!r} points outside the image.")
+            if child_extent * SECTOR_SIZE + child_size > self.volume_space_size * SECTOR_SIZE:
+                raise ValueError(f"ISO entry {name!r} points outside the declared volume.")
             if name not in (".", ".."):
                 yield name, bool(flags & 0x02), child_extent, child_size, flags
             cursor += record_length
