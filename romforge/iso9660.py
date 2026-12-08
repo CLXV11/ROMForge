@@ -98,9 +98,14 @@ class ISO9660Image:
         if descriptor is None:
             raise ValueError("No supported ISO9660 primary or Joliet descriptor found.")
         self.joliet = descriptor is joliet
-        raw_id = descriptor[40:72].decode("ascii", errors="replace").strip()
-        self.volume_id = raw_id
+        if self.joliet:
+            raw_id = descriptor[40:72].decode("utf-16-be", errors="replace")
+        else:
+            raw_id = descriptor[40:72].decode("ascii", errors="replace")
+        self.volume_id = raw_id.strip(" \\x00")
         self.volume_space_size = _both_endian_u32(descriptor, 80, "volume space size")
+        if self.volume_space_size <= 0 or self.volume_space_size * SECTOR_SIZE > self.image_size:
+            raise ValueError("Declared ISO volume size exceeds the available image data.")
         logical_block_size = int.from_bytes(descriptor[128:130], "little")
         if logical_block_size != SECTOR_SIZE:
             raise ValueError(f"Unsupported logical block size: {logical_block_size}.")
