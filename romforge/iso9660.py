@@ -102,7 +102,7 @@ class ISO9660Image:
             raw_id = descriptor[40:72].decode("utf-16-be", errors="replace")
         else:
             raw_id = descriptor[40:72].decode("ascii", errors="replace")
-        self.volume_id = raw_id.strip(" \\x00")
+        self.volume_id = raw_id.strip(" " + chr(0))
         self.volume_space_size = _both_endian_u32(descriptor, 80, "volume space size")
         if self.volume_space_size <= 0 or self.volume_space_size * SECTOR_SIZE > self.image_size:
             raise ValueError("Declared ISO volume size exceeds the available image data.")
