@@ -50,7 +50,7 @@ ROMForge is deliberately conservative.
 
 ## Requirements
 
-- Android with Termux, or Linux/macOS/Windows with Python 3.9+
+- Android with Termux, or Linux/macOS/Windows with Python 3.10+
 - No `pip install` dependencies
 - Sufficient free storage for the input image and a separate patched copy
 
@@ -226,3 +226,24 @@ MIT. See [LICENSE](LICENSE).
 Maintained by [CLXV11](https://github.com/CLXV11)
 
 </div>
+
+
+## New in ROMForge 1.1.0 — ISO inspection and integrity
+
+ROMForge now includes a read-only ISO9660/Joliet directory reader and single-file extractor.
+
+```bash
+python -m romforge iso-list game.iso
+python -m romforge iso-list game.iso --files-only
+python -m romforge iso-extract game.iso DATA/TEXT.BIN -o TEXT.BIN
+python -m romforge hash game.iso
+python -m romforge compare original.iso patched.iso
+```
+
+The ISO reader parses primary ISO9660 descriptors and Joliet supplementary descriptors, walks directory records, validates extents against the image size, limits directory recursion and memory use, and refuses to overwrite extraction targets. Multi-extent files are explicitly rejected rather than partially extracted.
+
+The integrity commands stream file data in chunks and report MD5, SHA-1, SHA-256, or the first byte offset where two files differ.
+
+**Scope boundary:** this does not rebuild an ISO, update directory extents, parse PS2/PSP-specific archives, decompress game assets, or relocate pointer tables. Those require format-specific implementations and dedicated fixtures. ISO support means reading the disc filesystem, not understanding every game format stored inside it.
+
+Python 3.10 or newer is required.
