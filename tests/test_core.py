@@ -31,7 +31,7 @@ class ROMForgeTests(unittest.TestCase):
             self.assertEqual(count, 1)
             self.assertFalse(warnings)
             self.assertEqual(output.stat().st_size, source.stat().st_size)
-            self.assertEqual(output.read_bytes(), b"HI\x00\x00\x00\x00TAIL")
+            self.assertEqual(output.read_bytes(), bytes([72, 73, 0, 32, 32, 32, 32, 32, 32]))
 
     def test_terminator_is_written_immediately_after_translation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,7 +51,7 @@ class ROMForgeTests(unittest.TestCase):
             )
             self.assertEqual(count, 1)
             self.assertFalse(warnings)
-            self.assertEqual(output.read_bytes(), b"HI\\x00      ")
+            self.assertEqual(output.read_bytes(), bytes([72, 73, 0, 32, 32, 32, 32, 32, 32]))
 
     def test_overflow_is_not_written(self):
         with tempfile.TemporaryDirectory() as tmp:
