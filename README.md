@@ -4,6 +4,10 @@
 
 ### Binary Text Intelligence for Classic Game Files
 
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
+
+**Package version: 1.1.0** (`pyproject.toml`).
+
 **Scan · Extract · Translate · Patch**
 
 A modular, safety-first Python toolkit for inspecting readable text in classic console game binaries and applying fixed-slot translations without modifying the original image.
