@@ -12,7 +12,7 @@
 
 A modular, safety-first Python toolkit for inspecting readable text in classic console game binaries and applying fixed-slot translations without modifying the original image.
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Termux%20%7C%20Linux-3A7D44?style=flat-square)](https://termux.dev/)
 [![Dependencies](https://img.shields.io/badge/Dependencies-Standard%20Library-555555?style=flat-square)](#requirements)
 [![License](https://img.shields.io/badge/License-MIT-6C5CE7?style=flat-square)](LICENSE)
